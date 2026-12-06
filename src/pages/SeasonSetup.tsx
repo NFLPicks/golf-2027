@@ -13,6 +13,7 @@ import {
   type League,
 } from '../lib/api';
 import { EventLogo } from '../components/Images';
+import { golferImageUrl, imageSlug } from '../lib/images';
 import { parseSchedule, SCHEDULE_TEMPLATE } from '../lib/scheduleParse';
 import { golferListText, parseGolferList } from '../lib/golferList';
 import { formatLock, money } from '../lib/league';
@@ -198,6 +199,59 @@ function Golfers({ pin, league, onChange }: Props) {
       </div>
       {parsed.errors.length > 0 && <div className="error">{parsed.errors.slice(0, 5).map((e) => <div key={e}>{e}</div>)}</div>}
       {view}
+      <PhotoCheck names={league.golfers.map((g) => g.name)} />
+    </div>
+  );
+}
+
+/** Which saved golfers have no headshot in Storage, with the exact file names to upload. */
+function PhotoCheck({ names }: { names: string[] }) {
+  const [missing, setMissing] = useState<string[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState('');
+  const check = async () => {
+    setBusy(true); setCopied('');
+    const loads = (n: string) => new Promise<boolean>((res) => {
+      const img = new Image();
+      img.onload = () => res(true);
+      img.onerror = () => res(false);
+      img.src = golferImageUrl(n);
+    });
+    const results = await Promise.all(names.map(async (n) => [n, await loads(n)] as const));
+    setMissing(results.filter(([, ok]) => !ok).map(([n]) => n));
+    setBusy(false);
+  };
+  const copy = async (text: string, what: string) => {
+    try { await navigator.clipboard.writeText(text); setCopied(what); } catch { setCopied(''); }
+  };
+  if (!names.length) return null;
+  return (
+    <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--line)' }}>
+      <div className="spread">
+        <b className="small">Headshots</b>
+        <button className="btn ghost" disabled={busy} onClick={() => void check()}>{busy ? 'Checking…' : missing ? 'Check again' : 'Check photos'}</button>
+      </div>
+      {missing && (missing.length === 0 ? (
+        <p className="ok small">All {names.length} golfers have a photo.</p>
+      ) : (
+        <>
+          <p className="small">
+            <b>{missing.length}</b> of {names.length} golfers have no photo. Upload each to Storage &gt; images &gt; <b>golfers/</b> with exactly this file name:
+          </p>
+          <div className="small" style={{ maxHeight: 220, overflow: 'auto', border: '1px solid var(--line)', borderRadius: 8, padding: '4px 8px' }}>
+            {missing.map((n) => (
+              <div key={n} className="spread" style={{ padding: '2px 0' }}>
+                <span>{n}</span>
+                <code className="muted">{imageSlug(n)}.png</code>
+              </div>
+            ))}
+          </div>
+          <div className="row" style={{ marginTop: 8 }}>
+            <button className="btn ghost" onClick={() => void copy(missing.join('\n'), 'names')}>Copy names (for golfers.txt)</button>
+            {copied && <span className="ok small">Copied {copied}.</span>}
+          </div>
+        </>
+      ))}
     </div>
   );
 }
