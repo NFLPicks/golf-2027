@@ -6,6 +6,7 @@ import { money, openTournaments } from '../lib/league';
 import { changesFor, draftSwaps, savedChoices, type Choice, type Choices } from '../lib/picks';
 import { FLIGHT_LABELS, FLIGHTS, scoreSeason, type Flight } from '../lib/scoring';
 import GolferRow from '../components/GolferRow';
+import { heatOf, leagueHeat } from '../lib/recap';
 import BuildTeam from './BuildTeam';
 
 const OPTIONS: { value: Choice; label: string }[] = [
@@ -74,6 +75,7 @@ function MyPicks({ league, name, pin, tid }: { league: League; name: string; pin
     if (tid !== null) getField(tid).then(setField).catch(() => setField([]));
   }, [tid]);
 
+  const heat = useMemo(() => leagueHeat(league), [league]);
   const cash = useMemo(() => {
     if (!roster) return new Map<string, { pga: number; mine: number }>();
     const season = scoreSeason({ rosters: league.rosters, swaps: league.swaps, results: league.results, aliases: league.aliases });
@@ -126,7 +128,7 @@ function MyPicks({ league, name, pin, tid }: { league: League; name: string; pin
             </div>
             {([['STARTER', top, topIn], ['ALTERNATE', bottom, bottomIn]] as const).map(([role, g, inField]) => {
               const m = cash.get(g) ?? { pga: 0, mine: 0 };
-              return <GolferRow key={role} name={g} role={role + tag} inField={inField} counts={f.counts === g} pga={m.pga} mine={m.mine} />;
+              return <GolferRow key={role} name={g} role={role + tag} inField={inField} counts={f.counts === g} pga={m.pga} mine={m.mine} heat={heatOf(heat, g)} />;
             })}
             <div style={{ padding: '6px 10px 8px', borderTop: '1px solid var(--line)' }}>
               <div className="seg" role="radiogroup" aria-label={`${FLIGHT_LABELS[f.flight]} flight choice`} style={{ marginTop: 0, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', width: '100%' }}>

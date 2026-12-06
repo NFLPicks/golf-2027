@@ -7,6 +7,7 @@ import { FLIGHT_LABELS, FLIGHTS, scoreSeason } from '../lib/scoring';
 import { ClockIcon, ExternalIcon, LockIcon, PencilIcon } from '../components/Icons';
 import { EventLogo } from '../components/Images';
 import GolferRow from '../components/GolferRow';
+import { buildRecap, heatIcon, heatOf, lastResultId, leagueHeat } from '../lib/recap';
 import type { Session } from './Login';
 
 const TAGS: Record<WeekFlight['summary'], string> = {
@@ -48,6 +49,10 @@ export default function Home({ league, session, onEdit }: { league: League; sess
     () => scoreSeason({ rosters: league.rosters, swaps, results: league.results, aliases: league.aliases }),
     [league, swaps],
   );
+
+  const heat = useMemo(() => leagueHeat(league), [league]);
+  const lastId = lastResultId(league);
+  const recap = useMemo(() => (lastId ? buildRecap(league, lastId) : null), [league, lastId]);
 
   if (!t) return <div className="card muted">The schedule hasn't been posted yet.</div>;
   const locked = isLocked(t, now);
@@ -122,10 +127,18 @@ export default function Home({ league, session, onEdit }: { league: League; sess
           </div>
           {([['STARTER', f.starter, f.starterIn], ['ALTERNATE', f.alternate, f.alternateIn]] as const).map(([role, name, inField]) => {
             const m = cash.get(name) ?? { pga: 0, mine: 0 };
-            return <GolferRow key={role} name={name} role={role} inField={inField} counts={f.counts === name} pga={m.pga} mine={m.mine} />;
+            return <GolferRow key={role} name={name} role={role} inField={inField} counts={f.counts === name} pga={m.pga} mine={m.mine} heat={heatOf(heat, name)} />;
           })}
         </section>
       ))}
+      {recap && recap.winners.length > 0 && (
+        <section className="card" aria-label="Last week" style={{ margin: '12px 0 0', padding: '10px 12px' }}>
+          <div className="section-head" style={{ margin: '0 0 4px' }}><h2>LAST WEEK · {recap.event.name.toUpperCase()}</h2></div>
+          <div className="small">🏆 <b>{recap.winners.join(' & ')}</b> {money(recap.topTotal)}</div>
+          {recap.top3.length > 1 && <div className="small muted">{recap.top3.map((x, i) => `${i + 1}. ${x.owner} ${money(x.total)}`).join(' · ')}</div>}
+          {recap.bestGolfer && <div className="small muted">Best golfer: {heatIcon(heatOf(heat, recap.bestGolfer.golfer))} {recap.bestGolfer.golfer} {money(recap.bestGolfer.earnings)}</div>}
+        </section>
+      )}
       {roster && field !== null && field.length === 0 && (
         <p className="small muted" style={{ margin: '0 4px' }}>
           The field isn't posted yet. “Your pick” shows who counts if both golfers play; your alternate counts automatically if your starter doesn't.
