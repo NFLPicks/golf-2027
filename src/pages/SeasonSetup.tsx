@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  adminChangePassword,
   adminGetOwners,
   adminReopenDraft,
   adminSetPicksDeadline,
@@ -51,7 +52,44 @@ export default function SeasonSetup(props: Props) {
       <TeamPicks {...props} />
       <Rosters {...props} />
       <Schedule {...props} />
+      <Password {...props} />
     </>
+  );
+}
+
+/** Change the commissioner password. It's stored only as a bcrypt hash in the database. */
+function Password(_props: Props) {
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [again, setAgain] = useState('');
+  const [error, setError] = useState('');
+  const [done, setDone] = useState(false);
+  const problem = next && next.length < 10 ? 'Use at least 10 characters.' : again && again !== next ? "The new passwords don't match." : '';
+  const save = async () => {
+    setError('');
+    try {
+      await adminChangePassword(current, next);
+      setDone(true);
+      // The old password is still in memory, so sign out and sign back in with the new one.
+      setTimeout(() => window.location.reload(), 2500);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+  return (
+    <div className="card">
+      <h2>Commissioner password</h2>
+      <p className="muted small">At least 10 characters. It's saved only in scrambled (hashed) form, so nobody can read it back, including me. After you change it, also update the GOLF_ADMIN_PIN secret on GitHub so the Monday jobs keep working.</p>
+      {done ? <div className="ok">Password changed. Signing you out so you can sign in with the new one…</div> : (
+        <form className="row" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+          <input type="password" autoComplete="current-password" placeholder="Current password" value={current} onChange={(e) => setCurrent(e.target.value)} />
+          <input type="password" autoComplete="new-password" placeholder="New password" value={next} onChange={(e) => setNext(e.target.value)} />
+          <input type="password" autoComplete="new-password" placeholder="New password again" value={again} onChange={(e) => setAgain(e.target.value)} />
+          <button className="btn" disabled={!current || !next || next !== again || next.length < 10}>Change password</button>
+        </form>
+      )}
+      {(problem || error) && <div className="error">{problem || error}</div>}
+    </div>
   );
 }
 

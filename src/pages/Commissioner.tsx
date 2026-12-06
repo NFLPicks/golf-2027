@@ -7,7 +7,7 @@ import Field from './Field';
 import RecapTool from './RecapTool';
 
 export default function Commissioner({ league, onChange, initialPin }: { league: League; onChange: () => Promise<void> | void; initialPin?: string }) {
-  // The commissioner PIN is kept in memory only, never saved in the browser.
+  // The commissioner password is kept in memory only, never saved in the browser.
   const [pin, setPin] = useState(initialPin ?? '');
   const [ok, setOk] = useState(Boolean(initialPin));
   const [error, setError] = useState('');
@@ -22,7 +22,7 @@ export default function Commissioner({ league, onChange, initialPin }: { league:
     setError('');
     try {
       if (await adminCheck(pin)) setOk(true);
-      else setError('Wrong commissioner PIN.');
+      else setError('Wrong commissioner password.');
     } catch (e) {
       setError((e as Error).message);
     }
@@ -33,7 +33,7 @@ export default function Commissioner({ league, onChange, initialPin }: { league:
       <div className="card">
         <h2>Commissioner</h2>
         <form className="row" onSubmit={(e) => { e.preventDefault(); void login(); }}>
-          <input type="password" inputMode="numeric" placeholder="Commissioner PIN" value={pin} onChange={(e) => setPin(e.target.value)} />
+          <input type="password" autoComplete="current-password" placeholder="Commissioner password" value={pin} onChange={(e) => setPin(e.target.value)} />
           <button className="btn" disabled={!pin}>Unlock</button>
         </form>
         {error && <div className="error">{error}</div>}

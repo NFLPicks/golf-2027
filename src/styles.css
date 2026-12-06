@@ -191,6 +191,7 @@ tr.me td { background: var(--brand-soft); }
 .field-label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 700; letter-spacing: 1px; color: var(--muted); }
 .login select, .login input { height: 52px; border-radius: 12px; border: 1.5px solid #c9c9c9; font-size: 16px; padding: 0 14px; width: 100%; }
 .login input.pin { font-size: 28px; text-align: center; letter-spacing: 12px; height: 64px; }
+.login input.password { font-size: 18px; height: 52px; }
 .login .bigbtn { min-height: 56px; font-size: 17px; font-weight: 800; letter-spacing: .5px; width: 100%; }
 
 /* ---------- Calendar / Profile ---------- */

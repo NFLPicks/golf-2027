@@ -22,7 +22,7 @@ export default function Login({ league, onSignIn }: { league: League; onSignIn: 
       } else if (await adminCheck(pin)) {
         onSignIn({ kind: 'admin', pin });
       } else {
-        setError('Wrong commissioner PIN.');
+        setError('Wrong commissioner password.');
       }
     } catch (e) {
       setError((e as Error).message);
@@ -54,11 +54,11 @@ export default function Login({ league, onSignIn }: { league: League; onSignIn: 
           </label>
         )}
         <label className="field-label">
-          {mode === 'owner' ? 'YOUR PIN' : 'COMMISSIONER PIN'}
+          {mode === 'owner' ? 'YOUR PIN' : 'COMMISSIONER PASSWORD'}
           <input
-            className="pin"
+            className={mode === 'owner' ? 'pin' : 'password'}
             type="password"
-            inputMode="numeric"
+            inputMode={mode === 'owner' ? 'numeric' : 'text'}
             autoComplete="current-password"
             value={pin}
             onChange={(e) => setPin(e.target.value)}
