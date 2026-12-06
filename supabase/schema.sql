@@ -571,3 +571,16 @@ grant execute on function save_my_draft(text, text, text, text, text) to anon;
 grant execute on function submit_my_draft(text, text) to anon;
 grant execute on function admin_set_picks_deadline(text, timestamptz) to anon;
 grant execute on function admin_reopen_draft(text, text) to anon;
+
+-- ---------- commissioner password (safe to re-run) ----------
+-- Change the commissioner password from the app. Stored only as a bcrypt hash; the old password is required.
+create or replace function admin_change_password(p_pin text, p_new text) returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not _auth_admin(p_pin) then return jsonb_build_object('error', 'Current password is wrong.'); end if;
+  if p_new is null or length(p_new) < 10 then return jsonb_build_object('error', 'Use at least 10 characters.'); end if;
+  insert into app_secret(key, value) values ('admin_pin_hash', crypt(p_new, gen_salt('bf', 12)))
+  on conflict (key) do update set value = excluded.value;
+  return jsonb_build_object('ok', true);
+end $$;
+grant execute on function admin_change_password(text, text) to anon;

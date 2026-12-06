@@ -86,6 +86,7 @@ export const setMySwap = (name: string, pin: string, tournamentId: number, fligh
   rpc('set_my_swap', { p_name: name, p_pin: pin, p_tournament: tournamentId, p_flight: flight, p_kind: kind });
 
 export const adminCheck = (pin: string) => rpc<boolean>('admin_check', { p_pin: pin });
+export const adminChangePassword = (pin: string, next: string) => rpc('admin_change_password', { p_pin: pin, p_new: next });
 export const adminSetSwap = (pin: string, owner: string, tournamentId: number, flight: Flight, kind: SwapKind | null) =>
   rpc('admin_set_swap', { p_pin: pin, p_owner: owner, p_tournament: tournamentId, p_flight: flight, p_kind: kind });
 

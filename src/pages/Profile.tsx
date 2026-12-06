@@ -39,7 +39,7 @@ export default function Profile({ league, session, onChange, onSignOut }: {
           <h2 style={{ margin: 0 }}>Commissioner tools</h2>
           {!tools && <button className="btn ghost" onClick={() => setTools(true)}>Open</button>}
         </div>
-        {!tools && <p className="small muted" style={{ marginBottom: 0 }}>Swaps for owners, the weekly field, results and season setup. Needs the commissioner PIN.</p>}
+        {!tools && <p className="small muted" style={{ marginBottom: 0 }}>Swaps for owners, the weekly field, results and season setup. Needs the commissioner password.</p>}
       </div>
       {tools && <Commissioner league={league} onChange={onChange} initialPin={session.kind === 'admin' ? session.pin : undefined} />}
     </>
