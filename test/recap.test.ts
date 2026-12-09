@@ -61,6 +61,8 @@ describe('Monday recap', () => {
 
   it('builds winner, top 3, best golfer, swaps, standings movement and next event', () => {
     const r = buildRecap(league, 2)!;
+    expect(r.week.map((w) => w.total)).toEqual([...r.week.map((w) => w.total)].sort((a, b) => b - a));
+    expect(r.week[0].total).toBe(r.topTotal);
     expect(r.winners).toEqual(['Lee']);
     expect(r.top3.map((t) => t.owner)).toEqual(['Lee', 'Pat']);
     expect(r.bestGolfer).toEqual({ golfer: 'L SUPER', earnings: 3_000_000, owners: ['Lee'] });

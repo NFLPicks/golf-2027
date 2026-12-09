@@ -1,4 +1,6 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { RecapSheet } from '../components/RecapView';
+import { buildRecap } from '../lib/recap';
 import type { League, LeagueTournament } from '../lib/api';
 import { calendarSections, dateRange } from '../lib/home';
 import { money } from '../lib/league';
@@ -6,7 +8,9 @@ import { scoreSeason } from '../lib/scoring';
 import { EventLogo } from '../components/Images';
 
 /** Calendar: this week, what's coming up, and past events with the league's weekly winner. */
-export default function Calendar({ league }: { league: League }) {
+export default function Calendar({ league, me }: { league: League; me?: string | null }) {
+  const [open, setOpen] = useState<number | null>(null);
+  const recap = useMemo(() => (open ? buildRecap(league, open) : null), [league, open]);
   const { past, thisWeek, upcoming } = calendarSections(league.tournaments);
   const winners = useMemo(() => {
     const s = scoreSeason({ rosters: league.rosters, swaps: league.swaps, results: league.results, aliases: league.aliases });
@@ -15,13 +19,14 @@ export default function Calendar({ league }: { league: League }) {
 
   if (!league.tournaments.length) return <div className="card muted">The schedule hasn't been posted yet.</div>;
 
-  const row = (t: LeagueTournament, detail: string) => (
-    <div className="cal-row" key={t.id}>
+  const row = (t: LeagueTournament, detail: string, onOpen?: () => void) => (
+    <div className={`cal-row${onOpen ? ' clickable' : ''}`} key={t.id} onClick={onOpen} role={onOpen ? 'button' : undefined}>
       <EventLogo t={t} />
       <div className="what">
         <b>{t.name}</b>
         <span className="small muted">{dateRange(t)}{t.course ? ` · ${t.course}` : ''}{t.location ? `, ${t.location}` : ''}</span>
         {detail && <div className="small">{detail}</div>}
+        {onOpen && <span className="small" style={{ color: 'var(--brand)', fontWeight: 700 }}>Read recap ›</span>}
       </div>
     </div>
   );
@@ -49,9 +54,10 @@ export default function Calendar({ league }: { league: League }) {
       {past.length > 0 && (
         <div className="card">
           <h2>Past</h2>
-          {past.map((t) => row(t, pastDetail(t)))}
+          {past.map((t) => row(t, pastDetail(t), league.results[t.id]?.length ? () => setOpen(t.id) : undefined))}
         </div>
       )}
+      {recap && <RecapSheet r={recap} me={me} weeklyPrize={Number(league.season?.weekly_prize ?? 5)} onClose={() => setOpen(null)} />}
     </>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getField, getMySwaps, type League, type MySwap } from '../lib/api';
 import { weekStatus, type WeekFlight } from '../lib/fieldStatus';
 import { currentTournament, dateRange, golferMoney, timeLeft } from '../lib/home';
@@ -8,6 +8,8 @@ import { ClockIcon, ExternalIcon, LockIcon, PencilIcon } from '../components/Ico
 import { EventLogo } from '../components/Images';
 import GolferRow from '../components/GolferRow';
 import { buildRecap, heatIcon, heatOf, lastResultId, leagueHeat } from '../lib/recap';
+import { RecapSheet } from '../components/RecapView';
+import { store } from '../storage';
 import type { Session } from './Login';
 
 const TAGS: Record<WeekFlight['summary'], string> = {
@@ -53,6 +55,16 @@ export default function Home({ league, session, onEdit }: { league: League; sess
   const heat = useMemo(() => leagueHeat(league), [league]);
   const lastId = lastResultId(league);
   const recap = useMemo(() => (lastId ? buildRecap(league, lastId) : null), [league, lastId]);
+  // Pop the recap up once per owner (per device) after new results come in.
+  const seenKey = `recapSeen:${session.kind === 'owner' ? session.name : 'admin'}`;
+  const [showRecap, setShowRecap] = useState(false);
+  useEffect(() => {
+    if (recap && recap.winners.length && Number(store.get(seenKey) ?? 0) < recap.event.id) setShowRecap(true);
+  }, [recap?.event.id, seenKey]); // eslint-disable-line
+  const closeRecap = useCallback(() => {
+    setShowRecap(false);
+    if (recap) store.set(seenKey, String(recap.event.id));
+  }, [recap, seenKey]);
 
   if (!t) return <div className="card muted">The schedule hasn't been posted yet.</div>;
   const locked = isLocked(t, now);
@@ -137,6 +149,7 @@ export default function Home({ league, session, onEdit }: { league: League; sess
           <div className="small">🏆 <b>{recap.winners.join(' & ')}</b> {money(recap.topTotal)}</div>
           {recap.top3.length > 1 && <div className="small muted">{recap.top3.map((x, i) => `${i + 1}. ${x.owner} ${money(x.total)}`).join(' · ')}</div>}
           {recap.bestGolfer && <div className="small muted">Best golfer: {heatIcon(heatOf(heat, recap.bestGolfer.golfer))} {recap.bestGolfer.golfer} {money(recap.bestGolfer.earnings)}</div>}
+          <button className="chipbtn solid" style={{ marginTop: 8 }} onClick={() => setShowRecap(true)}>Full recap</button>
         </section>
       )}
       {roster && field !== null && field.length === 0 && (
@@ -144,6 +157,7 @@ export default function Home({ league, session, onEdit }: { league: League; sess
           The field isn't posted yet. “Your pick” shows who counts if both golfers play; your alternate counts automatically if your starter doesn't.
         </p>
       )}
+      {showRecap && recap && <RecapSheet r={recap} me={owner} weeklyPrize={Number(league.season?.weekly_prize ?? 5)} onClose={closeRecap} />}
     </>
   );
 }
