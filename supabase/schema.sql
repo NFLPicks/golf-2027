@@ -585,14 +585,26 @@ begin
 end $$;
 grant execute on function admin_change_password(text, text) to anon;
 
--- ---------- owners change their own PIN (safe to re-run) ----------
-create or replace function change_my_pin(p_name text, p_pin text, p_new text) returns jsonb
+
+-- ---------- backup (safe to re-run) ----------
+-- Every league table, all seasons, as {table: [rows]}. Commissioner only. Includes owners' PIN hashes
+-- (bcrypt, not the PINs) so a restore keeps everyone's sign-in. Leaves out app_secret and auth_throttle.
+create or replace function admin_backup(p_pin text) returns jsonb
 language plpgsql security definer set search_path = public, extensions as $$
-declare oid bigint := _auth_owner(p_name, p_pin);
 begin
-  if oid is null then return jsonb_build_object('error', 'Current PIN is wrong.'); end if;
-  if p_new is null or p_new !~ '^[0-9]{4,8}$' then return jsonb_build_object('error', 'Use 4 to 8 digits.'); end if;
-  update owner set pin_hash = crypt(p_new, gen_salt('bf')) where id = oid;
-  return jsonb_build_object('ok', true);
+  if not _auth_admin(p_pin) then return jsonb_build_object('error', 'Wrong commissioner password.'); end if;
+  return jsonb_build_object(
+    'season',           (select coalesce(jsonb_agg(to_jsonb(t) order by t.id), '[]') from season t),
+    'owner',            (select coalesce(jsonb_agg(to_jsonb(t) order by t.id), '[]') from owner t),
+    'golfer',           (select coalesce(jsonb_agg(to_jsonb(t) order by t.id), '[]') from golfer t),
+    'golfer_alias',     (select coalesce(jsonb_agg(to_jsonb(t)), '[]') from golfer_alias t),
+    'tournament',       (select coalesce(jsonb_agg(to_jsonb(t) order by t.season_id, t.id), '[]') from tournament t),
+    'roster_slot',      (select coalesce(jsonb_agg(to_jsonb(t)), '[]') from roster_slot t),
+    'roster_draft',     (select coalesce(jsonb_agg(to_jsonb(t)), '[]') from roster_draft t),
+    'swap',             (select coalesce(jsonb_agg(to_jsonb(t) order by t.id), '[]') from swap t),
+    'result',           (select coalesce(jsonb_agg(to_jsonb(t)), '[]') from result t),
+    'tournament_field', (select coalesce(jsonb_agg(to_jsonb(t)), '[]') from tournament_field t)
+  );
 end $$;
-grant execute on function change_my_pin(text, text, text) to anon;
+revoke all on function admin_backup(text) from public;
+grant execute on function admin_backup(text) to anon;
