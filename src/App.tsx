@@ -95,7 +95,7 @@ export default function App() {
           : <div className="card muted">You're signed in as the commissioner. Sign in as an owner to see and change a lineup.</div>)}
         {tab === 'standings' && <Standings league={league} />}
         {tab === 'calendar' && <Calendar league={league} />}
-        {tab === 'profile' && <Profile league={league} session={session} onChange={reload} onSignOut={signOut} />}
+        {tab === 'profile' && <Profile league={league} session={session} onChange={reload} onSignOut={signOut} onPinChanged={(p) => { if (session.kind === 'owner') { store.set('pin', p); setSession({ ...session, pin: p }); } }} />}
       </main>
       <nav className="bottomnav" aria-label="Main">
         {nav.map((n) => (

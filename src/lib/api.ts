@@ -92,6 +92,7 @@ export const adminSetSwap = (pin: string, owner: string, tournamentId: number, f
 
 // ---- season setup (commissioner) ----
 export interface AdminOwner { name: string; email: string | null; paid: boolean; submittedAt?: string | null; drafted?: number }
+export const changeMyPin = (name: string, pin: string, next: string) => rpc('change_my_pin', { p_name: name, p_pin: pin, p_new: next });
 export const adminGetOwners = (pin: string) => rpc<AdminOwner[]>('admin_get_owners', { p_pin: pin });
 export const adminUpsertOwner = (pin: string, name: string, newPin: string, email: string | null, paid: boolean) =>
   rpc('admin_upsert_owner', { p_pin: pin, p_name: name, p_new_pin: newPin, p_email: email, p_paid: paid });

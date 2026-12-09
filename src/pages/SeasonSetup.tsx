@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { paidSummary, parseOwnerList, pinsText, randomPin } from '../lib/owners';
 import {
   adminChangePassword,
   adminGetOwners,
@@ -93,7 +94,7 @@ function Password(_props: Props) {
   );
 }
 
-function Owners({ pin, onChange }: Props) {
+function Owners({ pin, league, onChange }: Props) {
   const [owners, setOwners] = useState<AdminOwner[]>([]);
   const [name, setName] = useState('');
   const [newPin, setNewPin] = useState('');
@@ -105,11 +106,28 @@ function Owners({ pin, onChange }: Props) {
 
   const existing = owners.find((o) => o.name.toLowerCase() === name.trim().toLowerCase());
   const pick = (o: AdminOwner) => { setName(o.name); setEmail(o.email ?? ''); setPaid(o.paid); setNewPin(''); };
+  const fee = Number(league.season?.entry_fee ?? 30);
+  const sum = paidSummary(owners, fee);
+  const markPaid = (o: AdminOwner, value: boolean) =>
+    run(async () => { await adminUpsertOwner(pin, o.name, '', null, value); await load(); }, `${o.name} marked ${value ? 'paid' : 'unpaid'}.`);
 
   return (
     <div className="card">
       <h2>Owners ({owners.length})</h2>
-      <p className="muted small">Add each person in the league and give them a PIN to sign in with. Click a name to edit it or reset their PIN.</p>
+      {owners.length > 0 && (
+        <div className="small" style={{ marginBottom: 8 }}>
+          <b>{sum.paid} of {sum.total} paid</b> · {money(sum.collected)} of {money(sum.pot)} collected
+          {sum.unpaid.length > 0 && (
+            <div className="row" style={{ marginTop: 6, gap: 6 }}>
+              <span className="muted">Unpaid:</span>
+              {owners.filter((o) => !o.paid).map((o) => (
+                <button key={o.name} className="chipbtn" title="Mark paid" onClick={() => void markPaid(o, true)}>{o.name} ✓</button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      <p className="muted small">Click a name to edit it, reset their PIN or mark them unpaid. Tap a name under Unpaid to mark them paid.</p>
       <div className="row">
         {owners.map((o) => (
           <button key={o.name} className="pill" style={{ border: 0, cursor: 'pointer' }} onClick={() => pick(o)}>
@@ -149,7 +167,66 @@ function Owners({ pin, onChange }: Props) {
         )}
       </form>
       {view}
+      <BulkAdd pin={pin} existing={owners} onDone={async () => { await load(); await onChange(); }} />
     </div>
+  );
+}
+
+const APP_URL = 'https://nflpicks.github.io/golf-2027/';
+
+/** Paste a list of names; each new one gets a random 4-digit PIN, shown once to copy and send out. */
+function BulkAdd({ pin, existing, onDone }: { pin: string; existing: AdminOwner[]; onDone: () => Promise<void> }) {
+  const [text, setText] = useState('');
+  const [paid, setPaid] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [added, setAdded] = useState<{ name: string; pin: string }[]>([]);
+  const [error, setError] = useState('');
+  const [copied, setCopied] = useState(false);
+  const taken = new Set(existing.map((o) => o.name.toLowerCase()));
+  const rows = parseOwnerList(text);
+  const fresh = rows.filter((r) => !taken.has(r.name.toLowerCase()));
+  const skipped = rows.length - fresh.length;
+
+  const add = async () => {
+    setBusy(true); setError(''); setCopied(false);
+    const done: { name: string; pin: string }[] = [];
+    try {
+      for (const r of fresh) {
+        const p = randomPin();
+        await adminUpsertOwner(pin, r.name, p, r.email, paid);
+        done.push({ name: r.name, pin: p });
+      }
+      setText('');
+    } catch (e) {
+      setError(`Stopped after ${done.length}: ${(e as Error).message}`);
+    } finally {
+      setAdded(done);
+      setBusy(false);
+      await onDone();
+    }
+  };
+
+  return (
+    <details style={{ marginTop: 12 }} open={added.length > 0 || undefined}>
+      <summary className="small" style={{ cursor: 'pointer', fontWeight: 600 }}>Add many at once</summary>
+      <p className="muted small">One per line: a name, optionally with an email ("Mike Smith, mike@x.com"). Two entries for one person? Use "Mike S 1" and "Mike S 2". Each new owner gets a random 4-digit PIN.</p>
+      <textarea rows={6} style={{ width: '100%' }} value={text} onChange={(e) => setText(e.target.value)} placeholder={'Mike Smith\nAnn Lee, ann@example.com'} />
+      <div className="row" style={{ marginTop: 6 }}>
+        <label className="row small"><input type="checkbox" checked={paid} onChange={(e) => setPaid(e.target.checked)} /> All paid</label>
+        <button className="btn" disabled={busy || !fresh.length} onClick={() => void add()}>
+          {busy ? 'Adding…' : `Add ${fresh.length || ''} owner${fresh.length === 1 ? '' : 's'}`}
+        </button>
+        {skipped > 0 && <span className="small muted">{skipped} already in the league, skipped</span>}
+      </div>
+      {error && <div className="error">{error}</div>}
+      {added.length > 0 && (
+        <div style={{ marginTop: 8 }}>
+          <div className="ok">Added {added.length}. Copy their PINs now: they're only shown once (you can reset any PIN later).</div>
+          <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: 13, background: 'rgba(0,0,0,.04)', padding: 10, borderRadius: 8 }}>{pinsText(added, APP_URL)}</pre>
+          <button className="btn" onClick={() => void navigator.clipboard.writeText(pinsText(added, APP_URL)).then(() => setCopied(true))}>{copied ? 'Copied ✓' : 'Copy PINs'}</button>
+        </div>
+      )}
+    </details>
   );
 }
 

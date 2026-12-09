@@ -584,3 +584,15 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 grant execute on function admin_change_password(text, text) to anon;
+
+-- ---------- owners change their own PIN (safe to re-run) ----------
+create or replace function change_my_pin(p_name text, p_pin text, p_new text) returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+declare oid bigint := _auth_owner(p_name, p_pin);
+begin
+  if oid is null then return jsonb_build_object('error', 'Current PIN is wrong.'); end if;
+  if p_new is null or p_new !~ '^[0-9]{4,8}$' then return jsonb_build_object('error', 'Use 4 to 8 digits.'); end if;
+  update owner set pin_hash = crypt(p_new, gen_salt('bf')) where id = oid;
+  return jsonb_build_object('ok', true);
+end $$;
+grant execute on function change_my_pin(text, text, text) to anon;
