@@ -5,6 +5,7 @@ import SeasonSetup from './SeasonSetup';
 import Results from './Results';
 import Field from './Field';
 import RecapTool from './RecapTool';
+import BackupTool from './BackupTool';
 
 export default function Commissioner({ league, onChange, initialPin }: { league: League; onChange: () => Promise<void> | void; initialPin?: string }) {
   // The commissioner password is kept in memory only, never saved in the browser.
@@ -16,7 +17,7 @@ export default function Commissioner({ league, onChange, initialPin }: { league:
   const [tid, setTid] = useState<number | ''>('');
   const [flight, setFlight] = useState<Flight>('SUPER');
   const [kind, setKind] = useState<SwapKind | 'none'>('week');
-  const [view, setView] = useState<'swaps' | 'field' | 'results' | 'recap' | 'setup'>('swaps');
+  const [view, setView] = useState<'swaps' | 'field' | 'results' | 'recap' | 'setup' | 'backup'>('swaps');
 
   const login = async () => {
     setError('');
@@ -59,8 +60,9 @@ export default function Commissioner({ league, onChange, initialPin }: { league:
       <button className={`btn ${view === 'swaps' ? '' : 'ghost'}`} onClick={() => setView('swaps')}>Swaps</button>
       <button className={`btn ${view === 'field' ? '' : 'ghost'}`} onClick={() => setView('field')}>Weekly field</button>
       <button className={`btn ${view === 'results' ? '' : 'ghost'}`} onClick={() => setView('results')}>Results</button>
-      <button className={`btn ${view === 'recap' ? '' : 'ghost'}`} onClick={() => setView('recap')}>Recap</button>
+      <button className={`btn ${view === 'backup' ? <BackupTool pin={pin} /> : view === 'recap' ? '' : 'ghost'}`} onClick={() => setView('recap')}>Recap</button>
       <button className={`btn ${view === 'recap' ? <RecapTool league={league} /> : view === 'setup' ? '' : 'ghost'}`} onClick={() => setView('setup')}>Season setup</button>
+      <button className={`btn ${view === 'backup' ? '' : 'ghost'}`} onClick={() => setView('backup')}>Backup</button>
     </div>
     {view === 'recap' ? <RecapTool league={league} /> : view === 'setup' ? <SeasonSetup pin={pin} league={league} onChange={onChange} /> : view === 'field' ? <Field pin={pin} league={league} onChange={onChange} /> : view === 'results' ? <Results pin={pin} league={league} onChange={onChange} /> : (
     <div className="card">
