@@ -94,7 +94,7 @@ export default function App() {
           ? <RosterPicks league={league} name={session.name} pin={session.pin} />
           : <div className="card muted">You're signed in as the commissioner. Sign in as an owner to see and change a lineup.</div>)}
         {tab === 'standings' && <Standings league={league} />}
-        {tab === 'calendar' && <Calendar league={league} />}
+        {tab === 'calendar' && <Calendar league={league} me={session.kind === 'owner' ? session.name : null} />}
         {tab === 'profile' && <Profile league={league} session={session} onChange={reload} onSignOut={signOut} />}
       </main>
       <nav className="bottomnav" aria-label="Main">

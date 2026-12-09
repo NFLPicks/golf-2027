@@ -61,6 +61,8 @@ export interface Recap {
   winners: string[];
   topTotal: number;
   top3: { owner: string; total: number }[];
+  /** Every owner's total this week, best first. */
+  week: { owner: string; total: number }[];
   /** The best-earning golfer that counted for anyone this week, and who had him. */
   bestGolfer: { golfer: string; earnings: number; owners: string[] } | null;
   swaps: { owner: string; flight: Flight; kind: 'week' | 'permanent' }[];
@@ -110,6 +112,7 @@ export function buildRecap(league: League, tid: number, season?: SeasonResult): 
     winners: week.winners,
     topTotal: week.topTotal,
     top3: ranked.slice(0, 3).map((s) => ({ owner: s.owner, total: s.total })),
+    week: ranked.map((s) => ({ owner: s.owner, total: s.total })),
     bestGolfer,
     swaps: league.swaps.filter((s) => s.tournamentId === tid).map((s) => ({ owner: s.owner, flight: s.flight, kind: s.kind })),
     standings: now.standings.map((r) => ({ rank: r.rank, owner: r.owner, total: r.total, move: prevRank.has(r.owner) && before.tournaments.length ? prevRank.get(r.owner)! - r.rank : 0 })),
